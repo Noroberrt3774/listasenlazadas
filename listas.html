@@ -66,7 +66,6 @@
             this.inicio = null;
         }
 
-        // Agregar al final
         agregar(nuevo) {
             if (this.inicio == null) {
                 this.inicio = nuevo;
@@ -137,7 +136,7 @@
             if (this.inicio == null) return null;
             let aux = this.inicio;
             this.inicio = this.inicio.siguiente;
-            aux.siguiente = null; // Desconectamos el nodo
+            aux.siguiente = null; 
             return aux;
         }
 
@@ -153,11 +152,8 @@
         }
     }
 
-    // --- LÓGICA DE LA INTERFAZ ---
     const miInventario = new Inventario();
     const log = document.getElementById("log");
-
-    // Función para obtener datos de los inputs
     const getInputs = () => {
         return {
             cod: document.getElementById("txtCod").value,
