@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inventario - Listas Enlazadas</title>
+</head>
+<body>
+
+<div class="container">
+    <h2>Gestión de Inventario</h2>
+    <form id="frmInventario">
+        <div class="form-group">
+            <label>Código:</label> <input type="number" id="txtCod">
+        </div>
+        <div class="form-group">
+            <label>Nombre:</label> <input type="text" id="txtNom">
+        </div>
+        <div class="form-group">
+            <label>Cantidad:</label> <input type="number" id="txtCant">
+        </div>
+        <div class="form-group">
+            <label>Costo:</label> <input type="number" id="txtCost">
+        </div>
+        <div class="form-group">
+            <label>Posición:</label> <input type="number" id="txtPos" placeholder="Para insertar">
+        </div>
+
+        <button type="button" id="btnAdd">Agregar</button>
+        <button type="button" id="btnAddInicio">Agregar Inicio</button>
+        <button type="button" id="btnInsert">Insertar en Pos</button>
+        <button type="button" id="btnSearch">Buscar</button>
+        <button type="button" id="btnDel">Eliminar</button>
+        <button type="button" id="btnExtraer">Extraer Primero</button>
+        <button type="button" id="btnList">Listar</button>
+        <button type="reset">Limpiar Campos</button>
+    </form>
+
+    <div id="detalles">
+        <strong>Log de operaciones:</strong>
+        <div id="log"></div>
+    </div>
+</div>
+
+<script>
+    class Producto {
+        constructor(codigo, nombre, cantidad, costo) {
+            this.codigo = codigo;
+            this.nombre = nombre;
+            this.cantidad = cantidad;
+            this.costo = costo;
+            this.siguiente = null; 
+        }
+
+        infoHtml() {
+            return `
+                <div class="prod-card">
+                    <strong>Código: ${this.codigo}</strong><br>
+                    Nombre: ${this.nombre} | Cantidad: ${this.cantidad} | Costo: $${this.costo}
+                </div>`;
+        }
+    }
+
+    class Inventario {
+        constructor() {
+            this.inicio = null;
+        }
+
+        // Agregar al final
+        agregar(nuevo) {
+            if (this.inicio == null) {
+                this.inicio = nuevo;
+            } else {
+                let aux = this.inicio;
+                while (aux.siguiente != null) {
+                    aux = aux.siguiente;
+                }
+                aux.siguiente = nuevo;
+            }
+        }
+
+        agregarInicio(nuevo) {
+            nuevo.siguiente = this.inicio;
+            this.inicio = nuevo;
+        }
+
+        insertar(nuevo, posicion) {
+            if (posicion === 0) {
+                this.agregarInicio(nuevo);
+                return true;
+            }
+            let aux = this.inicio;
+            let contador = 0;
+            while (aux != null && contador < posicion - 1) {
+                aux = aux.siguiente;
+                contador++;
+            }
+            if (aux != null) {
+                nuevo.siguiente = aux.siguiente;
+                aux.siguiente = nuevo;
+                return true;
+            }
+            return false;
+        }
+
+        buscar(codigo) {
+            let aux = this.inicio;
+            while (aux != null) {
+                if (aux.codigo == codigo) return aux;
+                aux = aux.siguiente;
+            }
+            return null;
+        }
+
+        eliminar(codigo) {
+            if (this.inicio == null) return null;
+            
+            if (this.inicio.codigo == codigo) {
+                let eliminado = this.inicio;
+                this.inicio = this.inicio.siguiente;
+                return eliminado;
+            }
+
+            let aux = this.inicio;
+            while (aux.siguiente != null) {
+                if (aux.siguiente.codigo == codigo) {
+                    let eliminado = aux.siguiente;
+                    aux.siguiente = aux.siguiente.siguiente;
+                    return eliminado;
+                }
+                aux = aux.siguiente;
+            }
+            return null;
+        }
+
+        extraerPrimero() {
+            if (this.inicio == null) return null;
+            let aux = this.inicio;
+            this.inicio = this.inicio.siguiente;
+            aux.siguiente = null; // Desconectamos el nodo
+            return aux;
+        }
+
+        listar() {
+            if (this.inicio == null) return "El inventario está vacío.";
+            let res = "";
+            let aux = this.inicio;
+            while (aux != null) {
+                res += aux.infoHtml();
+                aux = aux.siguiente;
+            }
+            return res;
+        }
+    }
+
+    // --- LÓGICA DE LA INTERFAZ ---
+    const miInventario = new Inventario();
+    const log = document.getElementById("log");
+
+    // Función para obtener datos de los inputs
+    const getInputs = () => {
+        return {
+            cod: document.getElementById("txtCod").value,
+            nom: document.getElementById("txtNom").value,
+            cant: document.getElementById("txtCant").value,
+            cost: document.getElementById("txtCost").value,
+            pos: parseInt(document.getElementById("txtPos").value)
+        };
+    };
+
+    document.getElementById("btnAdd").onclick = () => {
+        let {cod, nom, cant, cost} = getInputs();
+        if(!cod || !nom) return alert("Código y Nombre requeridos");
+        miInventario.agregar(new Producto(cod, nom, cant, cost));
+        log.innerHTML = `<p>Producto ${nom} agregado al final.</p>`;
+    };
+
+    document.getElementById("btnAddInicio").onclick = () => {
+        let {cod, nom, cant, cost} = getInputs();
+        miInventario.agregarInicio(new Producto(cod, nom, cant, cost));
+        log.innerHTML = `<p>Producto ${nom} agregado al inicio.</p>`;
+    };
+
+    document.getElementById("btnInsert").onclick = () => {
+        let {cod, nom, cant, cost, pos} = getInputs();
+        if(isNaN(pos)) return alert("Indique posición numérica");
+        let res = miInventario.insertar(new Producto(cod, nom, cant, cost), pos);
+        log.innerHTML = res ? `<p>Insertado en posición ${pos}</p>` : `<p>No se pudo insertar.</p>`;
+    };
+
+    document.getElementById("btnSearch").onclick = () => {
+        let {cod} = getInputs();
+        let p = miInventario.buscar(cod);
+        log.innerHTML = p ? p.infoHtml() : "<p>No encontrado.</p>";
+    };
+
+    document.getElementById("btnDel").onclick = () => {
+        let {cod} = getInputs();
+        let eliminado = miInventario.eliminar(cod);
+        log.innerHTML = eliminado ? `<p>Eliminado: ${eliminado.nombre}</p>` : "<p>No encontrado.</p>";
+    };
+
+    document.getElementById("btnExtraer").onclick = () => {
+        let p = miInventario.extraerPrimero();
+        log.innerHTML = p ? `<p>Extraído:</p> ${p.infoHtml()}` : "<p>Nada que extraer.</p>";
+    };
+
+    document.getElementById("btnList").onclick = () => {
+        log.innerHTML = miInventario.listar();
+    };
+
+</script>
+
+</body>
+</html>
